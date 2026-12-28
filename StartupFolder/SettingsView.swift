@@ -7,17 +7,10 @@
 
 import Defaults
 import Lowtech
-import LowtechIndie
 import SwiftUI
 
 struct SettingsView: View {
     @State var hoveringAgent = false
-    @ObservedObject var updateManager = UM
-
-    @Default(.checkForUpdates) var checkForUpdates
-    @Default(.updateCheckInterval) var updateCheckInterval
-    @Default(.gentleUpdateReminders) var gentleUpdateReminders
-    @Default(.silentUpdates) var silentUpdates
 
     var body: some View {
         Form {
@@ -100,31 +93,6 @@ struct SettingsView: View {
                         + Text("\nShow the main window when StartupFolder starts at login")
                         .round(11, weight: .regular).foregroundColor(.secondary)
                 ).fixedSize()
-            }
-
-            if let updater = updateManager.updater {
-                Section(header: Text("Updates *(current version: `v\(Bundle.main.version)`)*")) {
-                    Toggle("Automatically check for updates", isOn: $checkForUpdates)
-                    // A menu, since seven intervals as segments are wider than the Settings window.
-                    Picker("Update check interval", selection: $updateCheckInterval) {
-                        Text("Hourly").tag(UpdateCheckInterval.hourly.rawValue)
-                        Text("Every 3 hours").tag(UpdateCheckInterval.everyThreeHours.rawValue)
-                        Text("Every 6 hours").tag(UpdateCheckInterval.everySixHours.rawValue)
-                        Text("Every 12 hours").tag(UpdateCheckInterval.everyTwelveHours.rawValue)
-                        Text("Daily").tag(UpdateCheckInterval.daily.rawValue)
-                        Text("Every 3 days").tag(UpdateCheckInterval.everyThreeDays.rawValue)
-                        Text("Weekly").tag(UpdateCheckInterval.weekly.rawValue)
-                    }.pickerStyle(.menu)
-                    // Only checks that notify show a reminder: silent updates install without asking.
-                    Picker("Update reminder", selection: $gentleUpdateReminders) {
-                        Text("Gentle").tag(true)
-                        Text("Dialog").tag(false)
-                    }
-                    .pickerStyle(.menu)
-                    .disabled(!checkForUpdates || silentUpdates)
-
-                    GentleUpdateView(updater: updater)
-                }
             }
 
             Section(header: Text("On quit")) {

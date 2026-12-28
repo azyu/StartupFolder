@@ -9,13 +9,14 @@ import AppKit
 import Combine
 import Defaults
 import Lowtech
-import LowtechIndie
 import ServiceManagement
-import Sparkle
 import SwiftUI
 import System
 
-class AppDelegate: LowtechIndieAppDelegate {
+private let mainWindowTitle = "Startup Folder (azyu)"
+
+@MainActor
+class AppDelegate: LowtechAppDelegate {
     static var shared: AppDelegate? { NSApp.delegate as? AppDelegate }
 
     var window: NSWindow?
@@ -27,7 +28,7 @@ class AppDelegate: LowtechIndieAppDelegate {
     var isSystemShuttingDown = false
 
     var mainWindow: NSWindow? {
-        NSApp.windows.first { $0.title == "Startup Folder" }
+        NSApp.windows.first { $0.title == mainWindowTitle }
     }
     var settingsWindow: NSWindow? {
         NSApp.windows.first { $0.title.contains("Settings") }
@@ -47,8 +48,9 @@ class AppDelegate: LowtechIndieAppDelegate {
 
         super.applicationDidFinishLaunching(notification)
         setupCleanup()
-        setupLaunchAtLogin()
-        UM.updater = updateController.updater
+        if Defaults[.loadAgent] {
+            setupLaunchAtLogin(loadAgent: true)
+        }
         SM.setupStartupFolder()
         SM.loadStartupItems()
         SM.watchStartupFolder()
@@ -98,10 +100,11 @@ class AppDelegate: LowtechIndieAppDelegate {
             }
 
             for app in newApps {
-                guard let item = SM.startupItems.first(where: { $0.bundleIdentifier == app.bundleIdentifier }) else {
+                guard let bundleID = app.bundleIdentifier,
+                      let item = SM.startupItems.first(where: { $0.type == .app && $0.bundleIdentifier == bundleID })
+                else {
                     continue
                 }
-                item.app = app
                 if app.isTerminated {
                     item.setAppTerminated()
                 } else {
@@ -220,14 +223,14 @@ class AppDelegate: LowtechIndieAppDelegate {
     }
 
     @objc func windowDidBecomeMain(_ notification: Notification) {
-        if let window = notification.object as? NSWindow, window.title == "Startup Folder" {
+        if let window = notification.object as? NSWindow, window.title == mainWindowTitle {
             NSApp.setActivationPolicy(.regular)
             SM.windowClosed = false
         }
     }
 
     @objc func willCloseNotification(_ notification: Notification) {
-        if let window = notification.object as? NSWindow, window.title == "Startup Folder", window.contentView != nil {
+        if let window = notification.object as? NSWindow, window.title == mainWindowTitle, window.contentView != nil {
             NSApp.setActivationPolicy(.accessory)
             SM.windowClosed = true
         }
@@ -247,30 +250,19 @@ class AppDelegate: LowtechIndieAppDelegate {
     @objc func systemWillPowerOff(_ notification: Notification) {
         isSystemShuttingDown = true
     }
-
-    func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
-        isSystemShuttingDown = true
-    }
 }
 
-func setupLaunchAtLogin(loadAgent: Bool? = nil) {
-    let loadAgent = loadAgent ?? Defaults[.loadAgent]
-    let currentService = SMAppService.agent(plistName: "com.lowtechguys.StartupFolder.plist")
-    if currentService.status == .notFound || !loadAgent {
-        do {
-            try currentService.unregister()
-        } catch {
-            log.error("Failed to unregister service: \(error)")
-        }
-    }
-
-    guard loadAgent else {
-        return
-    }
+func setupLaunchAtLogin(loadAgent: Bool) {
+    let currentService = SMAppService.agent(plistName: "io.github.azyu.StartupFolder.plist")
     do {
-        try currentService.register()
+        if loadAgent {
+            guard currentService.status != .enabled else { return }
+            try currentService.register()
+        } else {
+            try currentService.unregister()
+        }
     } catch {
-        log.error("Failed to register service: \(error)")
+        log.error("Failed to set launch agent to \(loadAgent): \(error)")
     }
 }
 
@@ -292,24 +284,16 @@ struct StartupFolderApp: App {
     @Default(.labelStyle) var labelStyle
 
     var body: some Scene {
-        Window("Startup Folder", id: "main") {
+        Window(mainWindowTitle, id: "main") {
             ContentView()
                 .frame(minWidth: 800, minHeight: 200)
         }
         .defaultSize(width: 800, height: 750)
-        .commandsReplaced {
-            CommandGroup(after: .help) {
-                Button("Check for updates (current version: v\(Bundle.main.version))") {
-                    UM.updater?.checkForUpdates()
-                }
-                .keyboardShortcut("U", modifiers: [.command])
-            }
-        }
         .onChange(of: wm.windowToOpen) {
             guard let window = wm.windowToOpen, !SWIFTUI_PREVIEW else {
                 return
             }
-            if window == "main", let mainWindow = NSApp.windows.first(where: { $0.title == "Startup Folder" }) {
+            if window == "main", let mainWindow = NSApp.windows.first(where: { $0.title == mainWindowTitle }) {
                 focus()
                 mainWindow.orderFrontRegardless()
                 wm.windowToOpen = nil

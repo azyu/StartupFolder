@@ -18,6 +18,14 @@ extension URL {
     var resolvingAliasOrSymlink: URL {
         (try? URL(resolvingAliasFileAt: self)) ?? resolvingSymlinksInPath()
     }
+
+    fileprivate var shebang: String? {
+        guard let file = try? FileHandle(forReadingFrom: self) else { return nil }
+        defer { try? file.close() }
+        let text = String(decoding: file.readData(ofLength: 1024), as: UTF8.self)
+        guard text.hasPrefix("#!") else { return nil }
+        return text.components(separatedBy: .newlines).first
+    }
 }
 
 /// StartupManager is main-actor isolated (Defaults 9's @Default wrapper is), and every item
@@ -142,13 +150,8 @@ class StartupItem: Identifiable, CustomStringConvertible {
 
     @ObservationIgnored lazy var utType: UTType? = {
         if type == .script, ext.isEmpty {
-            guard let fileHandle = try? FileHandle(forReadingFrom: url),
-                  let firstLine = String(data: fileHandle.readData(ofLength: 1024), encoding: .utf8)?.components(separatedBy: .newlines).first,
-                  firstLine.hasPrefix("#!")
-            else {
-                return nil
-            }
-            return ScriptRunner(fromShebang: firstLine)?.utType ?? .executable
+            guard let shebang = url.shebang else { return nil }
+            return ScriptRunner(fromShebang: shebang)?.utType ?? .executable
         }
         guard let resourceValues = try? url.resourceValues(forKeys: [.contentTypeKey]),
               let utType = resourceValues.contentType
@@ -252,11 +255,11 @@ class StartupItem: Identifiable, CustomStringConvertible {
     }
 
     var isRunning: Bool {
-        status == .running
+        status == .running || process?.isRunning == true
     }
 
     var canTerminate: Bool {
-        status == .running && (app.map { !$0.isTerminated } ?? process?.isRunning ?? (pid != nil))
+        isRunning && (app.map { !$0.isTerminated } ?? process?.isRunning ?? (pid != nil))
     }
 
     @ObservationIgnored var app: NSRunningApplication? {
@@ -331,25 +334,36 @@ class StartupItem: Identifiable, CustomStringConvertible {
                 app = runningApp
                 status = .running
             }
-        case .script, .binary:
-            guard let pid = shell("/usr/bin/pgrep", args: ["-n", "-f", url.resolvingAliasOrSymlink.path]).o?.i32
-            else { return }
-            mainAsync { [weak self] in
-                guard let self else { return }
-                self.pid = pid
-                (stdoutFilePath, stderrFilePath) = getStdoutAndStderrPaths(pid: pid)
-                startTime = getStartTime(forPid: pid)
-                status = .running
+        case .script, .binary, .shortcut:
+            let commands: [[String]]
+            if type == .shortcut {
+                guard let shortcut else { return }
+                commands = [["/usr/bin/shortcuts", "run", shortcut.identifier ?! shortcut.name]]
+            } else {
+                let target = url.resolvingAliasOrSymlink
+                var prefix: [String] = []
+                if type == .script {
+                    let runner = target.isExecutable()
+                        ? target.shebang?.dropFirst(2).trimmingCharacters(in: .whitespaces)
+                        : ScriptRunner(fromExtension: target.pathExtension)?.path
+                    guard let runner else { return }
+                    let interpreter = runner.replacingOccurrences(of: "/usr/bin/env ", with: "", options: .anchored)
+                    prefix = interpreter.split(whereSeparator: \.isWhitespace).map(String.init)
+                }
+                commands = [url.path, target.path].uniqued.map { prefix + [$0] }
             }
-        case .shortcut:
-            guard let shortcut, let pid = shell("/usr/bin/pgrep", args: ["-n", "-f", shortcut.identifier ?! shortcut.name]).o?.i32
-            else { return }
-            mainAsync { [weak self] in
-                guard let self else { return }
-                self.pid = pid
-                (stdoutFilePath, stderrFilePath) = getStdoutAndStderrPaths(pid: pid)
-                startTime = getStartTime(forPid: pid)
-                status = .running
+            let pattern = commands.map { NSRegularExpression.escapedPattern(for: $0.joined(separator: " ")) }.joined(separator: "|")
+            guard let matches = shell("/usr/bin/pgrep", args: ["-f", "^(\(pattern))([[:space:]]|$)"]).o else { return }
+            for match in matches.split(separator: "\n") {
+                guard let pid = Int32(match), let paths = getStdoutAndStderrPaths(pid: pid, matching: commands) else { continue }
+                mainAsync { [weak self] in
+                    guard let self, process == nil, kill(pid, 0) == 0 else { return }
+                    self.pid = pid
+                    (stdoutFilePath, stderrFilePath) = paths
+                    startTime = getStartTime(forPid: pid)
+                    status = .running
+                }
+                return
             }
         default:
             return
@@ -425,6 +439,7 @@ class StartupItem: Identifiable, CustomStringConvertible {
         defer { launching = false }
 
         endTime = nil
+        exitCode = nil
 
         switch type {
         case .app:
@@ -616,31 +631,9 @@ class StartupItem: Identifiable, CustomStringConvertible {
     }
 
     private func launchExecutable() {
-        if type == .shortcut {
-            guard let shortcut else {
-                log.error("Failed to extract shortcut from \(url)")
-                return
-            }
-            process = shellProc("/usr/bin/shortcuts", args: ["run", shortcut.identifier ?! shortcut.name])
-        } else if type == .script, !url.isExecutable(), let scriptRunner = ScriptRunner(fromExtension: ext) {
-            process = shellProc(scriptRunner.path, args: [path], env: SM.shellEnv)
-        } else {
-            process = shellProc(path, args: [], env: SM.shellEnv)
-        }
-        guard let process else {
-            status = .failed
-            log.error("Failed to launch process for \(url)")
-            return
-        }
-
-        status = .running
-        startTime = Date()
-
-        process.terminationHandler = { [weak self] proc in
-            // mainActor, not mainAsync: the item is main-actor isolated and only the
-            // @MainActor closure proves to the compiler that this runs there.
+        let onTermination: (Process) -> Void = { [weak self] proc in
             mainActor {
-                guard let self else {
+                guard let self, self.process === proc else {
                     return
                 }
                 self.exitCode = proc.terminationStatus
@@ -650,6 +643,26 @@ class StartupItem: Identifiable, CustomStringConvertible {
                 }
             }
         }
+
+        if type == .shortcut {
+            guard let shortcut else {
+                log.error("Failed to extract shortcut from \(url)")
+                return
+            }
+            process = shellProc("/usr/bin/shortcuts", args: ["run", shortcut.identifier ?! shortcut.name], onTermination: onTermination)
+        } else if type == .script, !url.isExecutable(), let scriptRunner = ScriptRunner(fromExtension: ext) {
+            process = shellProc(scriptRunner.path, args: [path], env: SM.shellEnv, onTermination: onTermination)
+        } else {
+            process = shellProc(path, args: [], env: SM.shellEnv, onTermination: onTermination)
+        }
+        guard process != nil else {
+            status = .failed
+            log.error("Failed to launch process for \(url)")
+            return
+        }
+
+        status = .running
+        startTime = Date()
     }
 
     private func launchURL() {
@@ -783,37 +796,24 @@ func getStartTime(forPid pid: Int32) -> Date? {
     return Date(timeIntervalSince1970: Double(mktime(&time)))
 }
 
-func getArgumentsForPID(pid: Int32) -> [String] {
-    var args = [String]()
-
+private func getStdoutAndStderrPaths(pid: Int32, matching commands: [[String]]) -> (FilePath?, FilePath?)? {
     var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
     var size = 0
-    sysctl(&mib, u_int(mib.count), nil, &size, nil, 0)
+    guard sysctl(&mib, u_int(mib.count), nil, &size, nil, 0) == 0, size > 0 else { return nil }
+    var buffer = [UInt8](repeating: 0, count: size)
+    guard sysctl(&mib, u_int(mib.count), &buffer, &size, nil, 0) == 0, size >= MemoryLayout<Int32>.size else { return nil }
 
-    var buffer = [CChar](repeating: 0, count: size)
-    sysctl(&mib, u_int(mib.count), &buffer, &size, nil, 0)
+    // pgrep flattens arguments, so verify the path as a single argument before tracking this PID.
+    let argc = buffer.withUnsafeBytes { Int($0.loadUnaligned(as: Int32.self)) }
+    guard argc > 0 else { return nil }
+    // KERN_PROCARGS2 stores argc, the executable path, argv and the environment, in that order.
+    let fields = buffer.prefix(size).dropFirst(MemoryLayout<Int32>.size).split(separator: 0).dropFirst()
+    let arguments = fields.prefix(argc).map { String(decoding: $0, as: UTF8.self) }
+    guard commands.contains(where: { arguments.starts(with: $0) }) else { return nil }
 
-    // Convert buffer to a string with proper bounds checking
-    let bufferString = NSString(bytesNoCopy: &buffer, length: size, encoding: NSASCIIStringEncoding, freeWhenDone: false)
-
-    // Split the string into arguments
-    if let bufferString = bufferString as String? {
-        args = bufferString.split(separator: "\0").map { String($0) }
-    }
-
-    // Drop the first element which is the full path to the executable
-    if !args.isEmpty {
-        args.removeFirst()
-    }
-
-    return args
-}
-
-func getStdoutAndStderrPaths(pid: Int32) -> (FilePath?, FilePath?) {
-    let args = getArgumentsForPID(pid: pid)
-
-    let stdoutPath = args.first { $0.hasPrefix("__swift_stdout=") }?.replacingOccurrences(of: "__swift_stdout=", with: "").existingFilePath
-    let stderrPath = args.first { $0.hasPrefix("__swift_stderr=") }?.replacingOccurrences(of: "__swift_stderr=", with: "").existingFilePath
+    let environment = fields.dropFirst(argc).lazy.map { String(decoding: $0, as: UTF8.self) }
+    let stdoutPath = environment.first { $0.hasPrefix("__swift_stdout=") }?.replacingOccurrences(of: "__swift_stdout=", with: "").existingFilePath
+    let stderrPath = environment.first { $0.hasPrefix("__swift_stderr=") }?.replacingOccurrences(of: "__swift_stderr=", with: "").existingFilePath
 
     return (stdoutPath, stderrPath)
 }

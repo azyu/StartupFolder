@@ -1,35 +1,29 @@
-<p align="center">
-    <a href="https://lowtechguys.com/startupfolder"><img width="128" height="128" src="StartupFolder/Assets.xcassets/AppIcon.appiconset/256.png" style="filter: drop-shadow(0px 2px 4px rgba(80, 50, 6, 0.2));"></a>
-    <h1 align="center"><code style="text-shadow: 0px 3px 10px rgba(8, 0, 6, 0.35); font-size: 3rem; font-family: ui-monospace, Menlo, monospace; font-weight: 800; background: transparent; color: #4d3e56; padding: 0.2rem 0.2rem; border-radius: 6px">Startup Folder</code></h1>
-    <h4 align="center" style="padding: 0; margin: 0; font-family: ui-monospace, monospace;">Run anything at startup</h4>
-    <h6 align="center" style="padding: 0; margin: 0; font-family: ui-monospace, monospace; font-weight: 400;">By placing it in a special folder</h6>
-</p>
+# Startup Folder (azyu)
 
-<p align="center">
-    <a href="https://files.lowtechguys.com/releases/StartupFolder.dmg">
-        <img width=200 src="https://files.lowtechguys.com/macos-app.svg">
-    </a>
-</p>
+Personal fork of [FuzzyIdeas/StartupFolder](https://github.com/FuzzyIdeas/StartupFolder), modified on 2026-12-28 under the [GPLv3](LICENSE).
 
-### Installation
+This build tracks scripts by their child process. Events from unrelated apps can't mark a running script as terminated. A relaunch clears the previous exit code and ignores late notifications from the previous process.
 
-- Download the app from the [website](https://lowtechguys.com/startupfolder) and drag it to your `Applications` folder
-- ...or `brew install --cask startupfolder`
+### Build and test on macOS
+
+Use Xcode with the macOS SDK. These commands build a locally signed app and run the tests without opening the app.
+
+```sh
+xcodebuild -project StartupFolder.xcodeproj -scheme StartupFolder -configuration Release -destination 'platform=macOS' -derivedDataPath build -onlyUsePackageVersionsFromResolvedFile build
+xcodebuild -project StartupFolder.xcodeproj -scheme StartupFolderTests -destination 'platform=macOS' -derivedDataPath build -onlyUsePackageVersionsFromResolvedFile test
+```
+
+Copy `build/Build/Products/Release/StartupFolder-azyu.app` to `~/Applications`. The app and its login agent use `io.github.azyu.StartupFolder`. Rebuild to update this fork. It has no Sparkle updater.
 
 ### Run anything at startup
 
-The app creates a `Startup` folder in your home directory. Anything you place in this folder will run at startup automatically.
+Login launch is off by default. Both versions use `~/Startup`, so disable the original app's **Settings → Launch agent** before enabling the same setting in this fork. Check macOS **System Settings → General → Login Items & Extensions** if permission is required.
+
+If another launcher already started a script that uses `exec`, the script path can disappear from the command line. Wait until the next login before starting that item in this fork.
 
 You can place **apps**, **scripts**, **Shortcuts**, **links**, and really anything you want in the folder.
 
 ![Startup Folder UI](https://lowtechguys.com/static/img/startupfolder-ui.png)
-
-#### How it works?
-
-> The app is designed to be as simple as possible. It runs a background agent that launches and keeps track of startup items.
->
-> The agent uses zero resources and has no impact on your system's performance.
-
 
 ### Drag and drop
 

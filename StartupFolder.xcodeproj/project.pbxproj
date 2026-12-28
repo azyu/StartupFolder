@@ -11,7 +11,9 @@
 		C7DA8FC22D450B750004A4D7 /* WrappingHStack in Frameworks */ = {isa = PBXBuildFile; productRef = C7DA8FC12D450B750004A4D7 /* WrappingHStack */; };
 		C7E7FC452D467CA600EE431E /* FaviconFinder in Frameworks */ = {isa = PBXBuildFile; productRef = C7E7FC442D467CA600EE431E /* FaviconFinder */; };
 		C7F164E92D39516100966B49 /* Lowtech in Frameworks */ = {isa = PBXBuildFile; productRef = C7F164E82D39516100966B49 /* Lowtech */; };
-		C7F164EB2D39516100966B49 /* LowtechIndie in Frameworks */ = {isa = PBXBuildFile; productRef = C7F164EA2D39516100966B49 /* LowtechIndie */; };
+		A2F100000000000000000010 /* Lowtech in Frameworks */ = {isa = PBXBuildFile; productRef = C7F164E82D39516100966B49 /* Lowtech */; };
+		A2F100000000000000000011 /* WrappingHStack in Frameworks */ = {isa = PBXBuildFile; productRef = C7DA8FC12D450B750004A4D7 /* WrappingHStack */; };
+		A2F100000000000000000012 /* FaviconFinder in Frameworks */ = {isa = PBXBuildFile; productRef = C7E7FC442D467CA600EE431E /* FaviconFinder */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -28,14 +30,15 @@
 
 /* Begin PBXFileReference section */
 		C7D692422F8122DE00FAFD3A /* startupfolder.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = startupfolder.icon; sourceTree = "<group>"; };
-		C7F164D52D3950FB00966B49 /* StartupFolder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StartupFolder.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C7F164D52D3950FB00966B49 /* StartupFolder-azyu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StartupFolder-azyu.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2F100000000000000000002 /* StartupFolderTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StartupFolderTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		C7F164FB2D39638600966B49 /* Exceptions for "StartupFolder" folder in "StartupFolder" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				com.lowtechguys.StartupFolder.plist,
+				io.github.azyu.StartupFolder.plist,
 				Info.plist,
 			);
 			target = C7F164D42D3950FB00966B49 /* StartupFolder */;
@@ -47,7 +50,7 @@
 			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
 			buildPhase = C7F164FC2D39642D00966B49 /* CopyFiles */;
 			membershipExceptions = (
-				com.lowtechguys.StartupFolder.plist,
+				io.github.azyu.StartupFolder.plist,
 			);
 		};
 /* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
@@ -62,6 +65,11 @@
 			path = StartupFolder;
 			sourceTree = "<group>";
 		};
+		A2F100000000000000000003 /* StartupFolderTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = StartupFolderTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -71,8 +79,17 @@
 			files = (
 				C7F164E92D39516100966B49 /* Lowtech in Frameworks */,
 				C7DA8FC22D450B750004A4D7 /* WrappingHStack in Frameworks */,
-				C7F164EB2D39516100966B49 /* LowtechIndie in Frameworks */,
 				C7E7FC452D467CA600EE431E /* FaviconFinder in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A2F100000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A2F100000000000000000010 /* Lowtech in Frameworks */,
+				A2F100000000000000000011 /* WrappingHStack in Frameworks */,
+				A2F100000000000000000012 /* FaviconFinder in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -91,6 +108,7 @@
 			children = (
 				C7D692422F8122DE00FAFD3A /* startupfolder.icon */,
 				C7F164D72D3950FB00966B49 /* StartupFolder */,
+				A2F100000000000000000003 /* StartupFolderTests */,
 				C7DA8FC02D450B750004A4D7 /* Frameworks */,
 				C7F164D62D3950FB00966B49 /* Products */,
 			);
@@ -99,7 +117,8 @@
 		C7F164D62D3950FB00966B49 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				C7F164D52D3950FB00966B49 /* StartupFolder.app */,
+				A2F100000000000000000002 /* StartupFolderTests.xctest */,
+				C7F164D52D3950FB00966B49 /* StartupFolder-azyu.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -126,13 +145,37 @@
 			name = StartupFolder;
 			packageProductDependencies = (
 				C7F164E82D39516100966B49 /* Lowtech */,
-				C7F164EA2D39516100966B49 /* LowtechIndie */,
 				C7DA8FC12D450B750004A4D7 /* WrappingHStack */,
 				C7E7FC442D467CA600EE431E /* FaviconFinder */,
 			);
-			productName = StartupFolder;
-			productReference = C7F164D52D3950FB00966B49 /* StartupFolder.app */;
+			productName = "StartupFolder-azyu";
+			productReference = C7F164D52D3950FB00966B49 /* StartupFolder-azyu.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A2F100000000000000000001 /* StartupFolderTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A2F100000000000000000006 /* Build configuration list for PBXNativeTarget "StartupFolderTests" */;
+			buildPhases = (
+				A2F100000000000000000004 /* Sources */,
+				A2F100000000000000000005 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C7F164D72D3950FB00966B49 /* StartupFolder */,
+				A2F100000000000000000003 /* StartupFolderTests */,
+			);
+			name = StartupFolderTests;
+			packageProductDependencies = (
+				C7F164E82D39516100966B49 /* Lowtech */,
+				C7DA8FC12D450B750004A4D7 /* WrappingHStack */,
+				C7E7FC442D467CA600EE431E /* FaviconFinder */,
+			);
+			productName = StartupFolderTests;
+			productReference = A2F100000000000000000002 /* StartupFolderTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -169,6 +212,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				A2F100000000000000000001 /* StartupFolderTests */,
 				C7F164D42D3950FB00966B49 /* StartupFolder */,
 			);
 		};
@@ -187,6 +231,13 @@
 
 /* Begin PBXSourcesBuildPhase section */
 		C7F164D12D3950FB00966B49 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A2F100000000000000000004 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -320,16 +371,16 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = startupfolder;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = StartupFolder/StartupFolder.entitlements;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1.2.1;
 				DEVELOPMENT_ASSET_PATHS = "\"StartupFolder/Preview Content\"";
-				DEVELOPMENT_TEAM = RDDXV84A73;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = StartupFolder/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = StartupFolder;
+				INFOPLIST_KEY_CFBundleDisplayName = "Startup Folder (azyu)";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -338,8 +389,8 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.2.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.lowtechguys.StartupFolder;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.azyu.StartupFolder;
+				PRODUCT_NAME = "StartupFolder-azyu";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -351,16 +402,16 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = startupfolder;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = StartupFolder/StartupFolder.entitlements;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1.2.1;
 				DEVELOPMENT_ASSET_PATHS = "\"StartupFolder/Preview Content\"";
-				DEVELOPMENT_TEAM = RDDXV84A73;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = StartupFolder/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = StartupFolder;
+				INFOPLIST_KEY_CFBundleDisplayName = "Startup Folder (azyu)";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -369,9 +420,31 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.2.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.lowtechguys.StartupFolder;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.azyu.StartupFolder;
+				PRODUCT_NAME = "StartupFolder-azyu";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A2F100000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.azyu.StartupFolderTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A2F100000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.azyu.StartupFolderTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -393,6 +466,15 @@
 			buildConfigurations = (
 				C7F164E52D3950FC00966B49 /* Debug */,
 				C7F164E62D3950FC00966B49 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A2F100000000000000000006 /* Build configuration list for PBXNativeTarget "StartupFolderTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A2F100000000000000000007 /* Debug */,
+				A2F100000000000000000008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -449,11 +531,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C7F164E72D39516100966B49 /* XCRemoteSwiftPackageReference "Lowtech" */;
 			productName = Lowtech;
-		};
-		C7F164EA2D39516100966B49 /* LowtechIndie */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C7F164E72D39516100966B49 /* XCRemoteSwiftPackageReference "Lowtech" */;
-			productName = LowtechIndie;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
